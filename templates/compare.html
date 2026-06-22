@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% block title %}Compare Resumes{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+
+  <div class="mb-4">
+    <h1 class="h3 fw-bold mb-1">
+      <i class="fas fa-code-compare me-2 text-primary"></i>Resume Comparison
+    </h1>
+    <p class="text-muted">Compare two versions of your resume side by side</p>
+  </div>
+
+  <!-- Selection Form -->
+  {% if resumes | length >= 2 %}
+  <div class="dash-card mb-4">
+    <div class="dash-card-body">
+      <form method="POST" action="{{ url_for('compare') }}" class="row g-3 align-items-end">
+        <div class="col-md-5">
+          <label class="form-label">Resume A</label>
+          <select name="resume1" class="form-select form-control-glass" required>
+            <option value="">— Select Resume —</option>
+            {% for r in resumes %}
+            <option value="{{ r.id }}"
+              {% if compare_data and compare_data.r1.id == r.id %}selected{% endif %}>
+              {{ r.original_name }} ({{ r.uploaded_at.strftime('%b %d') }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2 text-center">
+          <div class="vs-badge">VS</div>
+        </div>
+        <div class="col-md-5">
+          <label class="form-label">Resume B</label>
+          <select name="resume2" class="form-select form-control-glass" required>
+            <option value="">— Select Resume —</option>
+            {% for r in resumes %}
+            <option value="{{ r.id }}"
+              {% if compare_data and compare_data.r2.id == r.id %}selected{% endif %}>
+              {{ r.original_name }} ({{ r.uploaded_at.strftime('%b %d') }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12 text-center mt-2">
+          <button type="submit" class="btn btn-primary-glow px-4">
+            <i class="fas fa-balance-scale me-2"></i>Compare Now
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% else %}
+  <div class="empty-state mb-4">
+    <i class="fas fa-file-alt"></i>
+    <h5 class="mt-3">Need at Least 2 Resumes</h5>
+    <p class="text-muted small">Analyze at least 2 resumes to use the comparison feature.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary-glow mt-2">
+      <i class="fas fa-upload me-2"></i>Upload Resume
+    </a>
+  </div>
+  {% endif %}
+
+  <!-- Comparison Results -->
+  {% if compare_data %}
+  {% set a1 = compare_data.a1 %}
+  {% set a2 = compare_data.a2 %}
+  {% set r1 = compare_data.r1 %}
+  {% set r2 = compare_data.r2 %}
+
+  <div class="row g-3 mb-4">
+    <!-- Filename headers -->
+    <div class="col-6">
+      <div class="compare-header compare-header-a">
+        <i class="fas fa-file-alt me-2"></i>{{ r1.original_name }}
+        <div class="small text-muted">{{ r1.uploaded_at.strftime('%b %d, %Y') }}</div>
+      </div>
+    </div>
+    <div class="col-6">
+      <div class="compare-header compare-header-b">
+        <i class="fas fa-file-alt me-2"></i>{{ r2.original_name }}
+        <div class="small text-muted">{{ r2.uploaded_at.strftime('%b %d, %Y') }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Score comparison -->
+  {% set metrics = [
+    ('overall_score',    'Overall Score'),
+    ('ats_score',        'ATS Score'),
+    ('skills_score',     'Skills Score'),
+    ('experience_score', 'Experience'),
+    ('education_score',  'Education'),
+    ('format_score',     'Format'),
+  ] %}
+
+  <div class="dash-card mb-4">
+    <div class="dash-card-header">
+      <i class="fas fa-chart-bar me-2 text-primary"></i>Score Comparison
+    </div>
+    <div class="dash-card-body">
+      {% for attr, label in metrics %}
+      {% set s1 = a1[attr] %}
+      {% set s2 = a2[attr] %}
+      <div class="compare-metric-row mb-3">
+        <div class="compare-metric-label">{{ label }}</div>
+        <div class="compare-bars">
+          <div class="compare-bar-wrap compare-bar-a">
+            <div class="progress score-progress">
+              <div class="progress-bar bg-{{ s1 | score_color }}"
+                   style="width:{{ s1 }}%" data-score="{{ s1 }}"></div>
+            </div>
+            <span class="compare-score text-{{ s1 | score_color }}">{{ s1 }}</span>
+          </div>
+          <div class="compare-winner">
+            {% if s1 > s2 %}<i class="fas fa-arrow-left text-success"></i>
+            {% elif s2 > s1 %}<i class="fas fa-arrow-right text-success"></i>
+            {% else %}<i class="fas fa-equals text-muted"></i>{% endif %}
+          </div>
+          <div class="compare-bar-wrap compare-bar-b">
+            <span class="compare-score text-{{ s2 | score_color }}">{{ s2 }}</span>
+            <div class="progress score-progress">
+              <div class="progress-bar bg-{{ s2 | score_color }}"
+                   style="width:{{ s2 }}%" data-score="{{ s2 }}"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Winner -->
+  {% set total1 = a1.overall_score %}
+  {% set total2 = a2.overall_score %}
+  <div class="winner-banner text-center mb-4">
+    {% if total1 > total2 %}
+    <i class="fas fa-trophy text-warning fs-1 mb-2"></i>
+    <h4 class="fw-bold">Resume A Wins!</h4>
+    <p class="text-muted">{{ r1.original_name }} scores higher overall ({{ total1 }} vs {{ total2 }})</p>
+    {% elif total2 > total1 %}
+    <i class="fas fa-trophy text-warning fs-1 mb-2"></i>
+    <h4 class="fw-bold">Resume B Wins!</h4>
+    <p class="text-muted">{{ r2.original_name }} scores higher overall ({{ total2 }} vs {{ total1 }})</p>
+    {% else %}
+    <i class="fas fa-handshake text-info fs-1 mb-2"></i>
+    <h4 class="fw-bold">It's a Tie!</h4>
+    <p class="text-muted">Both resumes scored {{ total1 }}/100 overall</p>
+    {% endif %}
+    <div class="mt-3 d-flex gap-2 justify-content-center">
+      <a href="{{ url_for('view_analysis', analysis_id=a1.id) }}" class="btn btn-outline-primary btn-sm">
+        View Resume A Details
+      </a>
+      <a href="{{ url_for('view_analysis', analysis_id=a2.id) }}" class="btn btn-outline-primary btn-sm">
+        View Resume B Details
+      </a>
+    </div>
+  </div>
+
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.querySelectorAll('.progress-bar[data-score]').forEach(bar => {
+    bar.style.width = '0%';
+    setTimeout(() => {
+      bar.style.transition = 'width 1s ease';
+      bar.style.width = bar.dataset.score + '%';
+    }, 300);
+  });
+</script>
+{% endblock %}
