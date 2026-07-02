@@ -12,3 +12,4 @@ Pillow>=10.0
 requests>=2.32
 google-genai>=1.0
 PyMuPDF>=1.24
+gunicorn>=21.2.0

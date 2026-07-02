@@ -34,6 +34,10 @@ app.config.from_object(Config)
 
 db.init_app(app)
 
+with app.app_context():
+    db.create_all()
+    print("[OK] Database initialized/verified")
+
 login_manager = LoginManager(app)
 login_manager.login_view = 'login'
 login_manager.login_message = 'Please log in to access this page.'
@@ -453,8 +457,5 @@ def too_large(e):
 # ─────────────────────────────────────────────────────────────────────────────
 
 if __name__ == '__main__':
-    with app.app_context():
-        db.create_all()
-        print("[OK] Database initialized")
     print("[*]  AI Resume Analyzer running on http://localhost:5000")
     app.run(debug=True, host='0.0.0.0', port=5000)
